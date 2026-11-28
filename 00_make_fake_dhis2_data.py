@@ -21,23 +21,25 @@
 
 # COMMAND ----------
 
+dbutils.widgets.text("environment", "dev")
 dbutils.widgets.text("bronze_catalog", "bronze")
 dbutils.widgets.text("silver_catalog", "silver")
 dbutils.widgets.text("gold_catalog", "gold")
 dbutils.widgets.text("schema", "dq_demo")
 dbutils.widgets.text("batch", "1")
 
+environment = dbutils.widgets.get("environment")
 bronze_catalog = dbutils.widgets.get("bronze_catalog")
 silver_catalog = dbutils.widgets.get("silver_catalog")
 gold_catalog = dbutils.widgets.get("gold_catalog")
 schema = dbutils.widgets.get("schema")
 batch = int(dbutils.widgets.get("batch"))
 
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS {bronze_catalog}.{schema}")
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS {silver_catalog}.{schema}")
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS {gold_catalog}.{schema}")
-spark.sql(f"CREATE VOLUME IF NOT EXISTS {bronze_catalog}.{schema}.raw")
-landing = f"/Volumes/{bronze_catalog}/{schema}/raw/dhis2_monthly"
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {bronze_catalog}_{environment}.{schema}")
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {silver_catalog}_{environment}.{schema}")
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {gold_catalog}_{environment}.{schema}")
+spark.sql(f"CREATE VOLUME IF NOT EXISTS {bronze_catalog}_{environment}.{schema}.raw")
+landing = f"/Volumes/{bronze_catalog}_{environment}/{schema}/raw/dhis2_monthly"
 print("Landing files in:", landing)
 
 # COMMAND ----------

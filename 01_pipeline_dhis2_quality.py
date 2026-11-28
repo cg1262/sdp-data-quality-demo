@@ -5,11 +5,12 @@
 
 from pyspark import pipelines as dp
 from pyspark.sql import functions as F
-
+ 
+environment = "dev"
 source_path = spark.conf.get("source_path")
 
 @dp.table(
-    name="bronze.dq_demo.dhis2_monthly_bronze",
+    name= f"bronze_{environment}.dq_demo.dhis2_monthly_bronze",
     comment="Raw facility monthly reports exactly as they arrived",
 )
 def dhis2_monthly_bronze():
@@ -36,7 +37,7 @@ HARD_RULES = {
 }
 
 @dp.table(
-    name="silver.dq_demo.dhis2_monthly_silver",
+    name= f"silver_{environment}.dq_demo.dhis2_monthly_silver",
     comment="Facility monthly reports that passed the hard rules",
 )
 @dp.expect_all_or_drop(HARD_RULES)
@@ -56,7 +57,7 @@ QUARANTINE_FILTER = "NOT ({})".format(
 )
 
 @dp.table(
-    name="silver.dq_demo.dhis2_monthly_quarantine",
+    name= f"silver_{environment}.dq_demo.dhis2_monthly_quarantine",
     comment="Reports that broke a hard rule, with the reason",
 )
 def dhis2_monthly_quarantine():
@@ -72,7 +73,7 @@ def dhis2_monthly_quarantine():
 
 
 @dp.materialized_view(
-    name="gold.dq_demo.district_monthly_testing",
+    name= f"gold_{environment}.dq_demo.district_monthly_testing",
     comment="HIV testing totals and positivity by district and month",
 )
 def district_monthly_testing():
@@ -91,13 +92,13 @@ def district_monthly_testing():
 
 
 @dp.materialized_view(
-    name="gold.dq_demo.check_one_report_per_facility_month",
+    name= f"gold_{environment}.dq_demo.check_one_report_per_facility_month",
     private=True,
 )
 @dp.expect("one_report_per_facility_month", "duplicate_keys = 0")
 def check_one_report_per_facility_month():
     return (
-        spark.read.table("silver.dq_demo.dhis2_monthly_silver")
+        spark.read.table(f"silver_{environment}.dq_demo.dhis2_monthly_silver")
         .groupBy("org_unit_uid", "period")
         .agg(F.count("*").alias("reports"))
         .where("reports > 1")
@@ -106,7 +107,7 @@ def check_one_report_per_facility_month():
 
 
 @dp.materialized_view(
-    name="gold.dq_demo.check_nothing_lost",
+    name=f"gold_{environment}.dq_demo.check_nothing_lost",
     private=True,
 )
 @dp.expect_or_fail("bronze_equals_silver_plus_quarantine",
@@ -116,8 +117,8 @@ def check_nothing_lost():
         return spark.read.table(table).agg(F.count("*").alias(alias))
 
     return (
-        row_count("bronze.dq_demo.dhis2_monthly_bronze", "bronze_rows")
-        .crossJoin(row_count("silver.dq_demo.dhis2_monthly_silver", "silver_rows"))
-        .crossJoin(row_count("silver.dq_demo.dhis2_monthly_quarantine",
+        row_count(f"bronze_{environment}.dq_demo.dhis2_monthly_bronze", "bronze_rows")
+        .crossJoin(row_count(f"silver_{environment}.dq_demo.dhis2_monthly_silver", "silver_rows"))
+        .crossJoin(row_count(f"silver_{environment}.dq_demo.dhis2_monthly_quarantine",
                              "quarantine_rows"))
     )
