@@ -1,4 +1,13 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
+# DBTITLE 1,Install DQX
+# MAGIC %pip install databricks-labs-dqx
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC # Step 2: the same rules with DQX
 # MAGIC
@@ -12,11 +21,6 @@
 # MAGIC - a profiler that suggests starting rules from your data
 # MAGIC
 # MAGIC Checked against the DQX docs on Nov 17, 2026 (docs show v0.17). Run the install cell first.
-
-# COMMAND ----------
-
-# MAGIC %pip install databricks-labs-dqx
-# MAGIC %restart_python
 
 # COMMAND ----------
 
