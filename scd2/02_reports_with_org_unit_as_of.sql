@@ -1,7 +1,8 @@
 -- Optional: join the facility monthly reports to the org unit AS IT WAS in that month.
 --
 -- This needs dhis2_monthly_silver from the Nov 18 demo, so add this file to the same pipeline
--- as 01_pipeline_dhis2_quality.sql and the SCD2 file.
+-- as 01_pipeline_dhis2_quality.sql and the SCD2 file. The reports table is read from the
+-- silver_<environment> catalog, so the pipeline needs the configuration key environment (dev).
 --
 -- Why it matters: River Health Centre 2 moved to Lake Shore in April 2026.
 -- Joined to the CURRENT org unit, all of its reports would count for Lake Shore, even January.
@@ -24,7 +25,7 @@ AS SELECT
   h.closed_date,
   -- a report for a month after the facility closed is worth a follow-up
   coalesce(to_date(r.period, 'yyyyMM') > h.closed_date, false) AS reported_after_closure
-FROM dhis2_monthly_silver r
+FROM silver_${environment}.dq_demo.dhis2_monthly_silver r
 LEFT JOIN dim_org_unit_history h
   ON  r.org_unit_uid = h.org_unit_uid
   AND to_timestamp(r.period, 'yyyyMM') >= h.__START_AT

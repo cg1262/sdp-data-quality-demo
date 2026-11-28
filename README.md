@@ -20,7 +20,8 @@ facilities, districts or numbers. Run it on your own workspace, not on productio
 3. `01_pipeline_dhis2_quality.sql`: the same pipeline in SQL. Use this or the Python
    file, not both.
 4. `02_dqx_checks.py`: notebook. The same rules with DQX, the Databricks Labs library,
-   which writes the reason a row failed onto the row and keeps the rules in YAML.
+   which writes the reason a row failed onto the row and keeps the rules in YAML. It reads
+   the bronze table and writes its two result tables to the silver catalog.
 5. `scd2/`: a second example that keeps the history of org units with AUTO CDC and
    SCD Type 2. It has its own [README](scd2/README.md).
 
@@ -28,26 +29,43 @@ facilities, districts or numbers. Run it on your own workspace, not on productio
 
 You need a Databricks workspace with Unity Catalog and serverless pipelines.
 
-1. Run `00_make_fake_dhis2_data.py` with `batch = 1`. The widgets default to catalogs
-   named `bronze`, `silver` and `gold` and a schema named `dq_demo`. The pipeline files
-   use those same names, so change them in both places if yours differ.
+Every catalog name ends with an environment, so one workspace can hold `bronze_dev`,
+`silver_dev` and `gold_dev` next to test or prod copies. The environment is `dev` unless
+you change it, and it has to match in three places:
+
+| Where | How it is set |
+|---|---|
+| The notebooks (`00_`, `02_` and `scd2/00_`) | The `environment` widget |
+| `01_pipeline_dhis2_quality.py` | The line `environment = "dev"` near the top of the file |
+| The SQL pipeline files | The pipeline configuration key `environment` |
+
+The three catalogs must already exist. Step 0 creates the schema and the volume inside
+them, not the catalogs.
+
+1. Run `00_make_fake_dhis2_data.py` with `batch = 1`. With the default widgets it lands
+   files in `/Volumes/bronze_dev/dq_demo/raw/dhis2_monthly`. The pipeline files use the
+   same `bronze`, `silver`, `gold` and `dq_demo` names, so change them in both places
+   if yours differ.
 2. Create a pipeline with serverless on and one of the `01_pipeline_dhis2_quality` files
    as its source. Set the configuration key `source_path` to
-   `/Volumes/bronze/dq_demo/raw/dhis2_monthly`.
+   `/Volumes/bronze_dev/dq_demo/raw/dhis2_monthly`. For the SQL file, also set the
+   configuration key `environment` to `dev`.
 3. Run the pipeline.
 4. Run step 0 again with `batch = 2`, then run the pipeline again.
 5. Optional: run `02_dqx_checks.py` to compare DQX with expectations.
 
 ## What the pipeline builds
 
+Table names below use the default `dev` environment.
+
 | Table | What it holds |
 |---|---|
-| `bronze.dq_demo.dhis2_monthly_bronze` | The raw reports exactly as they arrived, loaded with Auto Loader |
-| `silver.dq_demo.dhis2_monthly_silver` | Reports that passed the hard rules |
-| `silver.dq_demo.dhis2_monthly_quarantine` | Reports that broke a hard rule |
-| `gold.dq_demo.district_monthly_testing` | Testing totals and positivity by district and month |
-| `gold.dq_demo.check_one_report_per_facility_month` | Warns when a facility reports the same month twice |
-| `gold.dq_demo.check_nothing_lost` | Fails the update unless bronze equals silver plus quarantine |
+| `bronze_dev.dq_demo.dhis2_monthly_bronze` | The raw reports exactly as they arrived, loaded with Auto Loader |
+| `silver_dev.dq_demo.dhis2_monthly_silver` | Reports that passed the hard rules |
+| `silver_dev.dq_demo.dhis2_monthly_quarantine` | Reports that broke a hard rule |
+| `gold_dev.dq_demo.district_monthly_testing` | Testing totals and positivity by district and month |
+| `gold_dev.dq_demo.check_one_report_per_facility_month` | Warns when a facility reports the same month twice |
+| `gold_dev.dq_demo.check_nothing_lost` | Fails the update unless bronze equals silver plus quarantine |
 
 The two `check_` tables are private materialized views. They exist inside the pipeline to
 carry an expectation and are not published to the catalog.

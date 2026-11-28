@@ -20,10 +20,21 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "main")
+# Same widgets as step 0. The environment is added to each catalog name,
+# so the defaults read from bronze_dev and write to silver_dev.
+dbutils.widgets.text("environment", "dev")
+dbutils.widgets.text("bronze_catalog", "bronze")
+dbutils.widgets.text("silver_catalog", "silver")
 dbutils.widgets.text("schema", "dq_demo")
-catalog = dbutils.widgets.get("catalog")
+
+environment = dbutils.widgets.get("environment")
+bronze_catalog = dbutils.widgets.get("bronze_catalog")
+silver_catalog = dbutils.widgets.get("silver_catalog")
 schema = dbutils.widgets.get("schema")
+
+bronze_table = f"{bronze_catalog}_{environment}.{schema}.dhis2_monthly_bronze"
+valid_table = f"{silver_catalog}_{environment}.{schema}.dhis2_monthly_dqx_valid"
+quarantine_table = f"{silver_catalog}_{environment}.{schema}.dhis2_monthly_dqx_quarantine"
 
 # COMMAND ----------
 
@@ -90,7 +101,7 @@ print(DQEngine.validate_checks(checks))
 
 # COMMAND ----------
 
-reports = spark.read.table(f"{catalog}.{schema}.dhis2_monthly_bronze")
+reports = spark.read.table(bronze_table)
 
 valid_df, quarantine_df = dq_engine.apply_checks_by_metadata_and_split(reports, checks)
 
@@ -103,9 +114,9 @@ display(quarantine_df)
 # COMMAND ----------
 
 (valid_df.write.mode("overwrite").option("overwriteSchema", "true")
-    .saveAsTable(f"{catalog}.{schema}.dhis2_monthly_dqx_valid"))
+    .saveAsTable(valid_table))
 (quarantine_df.write.mode("overwrite").option("overwriteSchema", "true")
-    .saveAsTable(f"{catalog}.{schema}.dhis2_monthly_dqx_quarantine"))
+    .saveAsTable(quarantine_table))
 
 # COMMAND ----------
 
@@ -119,7 +130,7 @@ from databricks.labs.dqx.config import InputConfig, OutputConfig
 
 dq_engine.apply_checks_by_metadata_and_save_in_table(
     checks=checks,
-    input_config=InputConfig(location=f"{catalog}.{schema}.dhis2_monthly_bronze"),
-    output_config=OutputConfig(location=f"{catalog}.{schema}.dhis2_monthly_dqx_valid", mode="overwrite"),
-    quarantine_config=OutputConfig(location=f"{catalog}.{schema}.dhis2_monthly_dqx_quarantine", mode="overwrite"),
+    input_config=InputConfig(location=bronze_table),
+    output_config=OutputConfig(location=valid_table, mode="overwrite"),
+    quarantine_config=OutputConfig(location=quarantine_table, mode="overwrite"),
 )

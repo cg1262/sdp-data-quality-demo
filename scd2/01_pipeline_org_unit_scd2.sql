@@ -1,8 +1,9 @@
 -- Lakeflow Spark Declarative Pipeline: org unit history with SCD Type 2 (fake DHIS2 data)
 --
 -- Setup in the pipeline settings:
---   * Serverless on, default catalog and schema = the ones used in step 0
---   * Configuration key  org_units_path = /Volumes/<catalog>/<schema>/raw/dhis2_org_units
+--   * Serverless on, default catalog and schema = where the org unit tables should live
+--     (for example silver_dev and dq_demo)
+--   * Configuration key  org_units_path = /Volumes/bronze_dev/dq_demo/raw/dhis2_org_units
 --
 -- You can add this file to the Nov 18 demo pipeline as another source file, or make a new
 -- pipeline for it. Use this SQL file OR the Python version, not both: they define the same tables.

@@ -9,16 +9,20 @@ a new row for each change instead of overwriting the old one.
 
 ## Files
 
-1. `00_make_fake_org_units.py`: notebook. Run with `batch = 1` for the first load of 20
-   facilities. Later run with `batch = 2` to land only the changes: one rename, one district
+1. `00_make_fake_org_units.py`: notebook. It has the same `environment` widget as the main
+   demo and lands files in `/Volumes/bronze_dev/dq_demo/raw/dhis2_org_units` by default.
+   Run with `batch = 1` for the first load of 20 facilities. Later run with `batch = 2` to land only the changes: one rename, one district
    move, one closure, one phone number change and one new facility.
 2. `01_pipeline_org_unit_scd2.sql`: pipeline source file (serverless). Set the configuration
-   key `org_units_path` to the volume folder from step 1. Builds bronze, the history table
+   key `org_units_path` to the volume folder from step 1. The tables go to the pipeline's
+   default catalog and schema (for example `silver_dev` and `dq_demo`). Builds bronze, the history table
    `dim_org_unit_history` with `AUTO CDC ... STORED AS SCD TYPE 2`, and two gold views.
 3. `01_pipeline_org_unit_scd2_python.py`: the same pipeline in Python. Use this or the SQL
    file, not both.
 4. `02_reports_with_org_unit_as_of.sql`: optional. Joins the Nov 18 facility reports to the
    org unit as it was in each reporting month. Add it to the same pipeline as the Nov 18 demo.
+   It reads the reports from `silver_<environment>.dq_demo`, so set the pipeline configuration
+   key `environment` (`dev`).
 
 Run order: step 0 with batch 1, run the pipeline, step 0 with batch 2, run the pipeline again.
 

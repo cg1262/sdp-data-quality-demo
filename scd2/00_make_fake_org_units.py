@@ -19,17 +19,20 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "main")
+# Same environment widget as the main demo: files land in the bronze_dev catalog by default
+dbutils.widgets.text("environment", "dev")
+dbutils.widgets.text("bronze_catalog", "bronze")
 dbutils.widgets.text("schema", "dq_demo")
 dbutils.widgets.text("batch", "1")
 
-catalog = dbutils.widgets.get("catalog")
+environment = dbutils.widgets.get("environment")
+bronze_catalog = dbutils.widgets.get("bronze_catalog")
 schema = dbutils.widgets.get("schema")
 batch = int(dbutils.widgets.get("batch"))
 
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.{schema}")
-spark.sql(f"CREATE VOLUME IF NOT EXISTS {catalog}.{schema}.raw")
-landing = f"/Volumes/{catalog}/{schema}/raw/dhis2_org_units"
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {bronze_catalog}_{environment}.{schema}")
+spark.sql(f"CREATE VOLUME IF NOT EXISTS {bronze_catalog}_{environment}.{schema}.raw")
+landing = f"/Volumes/{bronze_catalog}_{environment}/{schema}/raw/dhis2_org_units"
 print("Landing files in:", landing)
 
 # COMMAND ----------
